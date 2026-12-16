@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retirement Drawdown Planner (Singapore)</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2421;--mute:#69726d;--line:#e3e1d9;--accent:#1f6f5c;--accent2:#e0a43a;--bad:#b4432f;--soft:#e8f1ee;--input:#fff7d6}
+@media (prefers-color-scheme:dark){:root{--bg:#121614;--card:#1b211e;--ink:#eceee9;--mute:#9aa49e;--line:#2c3430;--accent:#4fb89e;--accent2:#e8b658;--bad:#e5806c;--soft:#20302b;--input:#3a3418}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1140px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.7rem;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:0 0 12px;font-weight:600}
+.card h2:not(:first-child){margin-top:20px}
+.card h3{font-size:1rem;margin:0 0 6px}
+label{display:block;font-size:.86rem;margin:10px 0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select,textarea{width:100%;padding:8px 10px;font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line);border-radius:9px;min-width:0}
+select{background:var(--bg)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.hint{font-size:.76rem;color:var(--mute);margin-top:3px}
+.status{border-radius:12px;padding:16px;margin-bottom:14px;background:var(--soft)}
+.status.bad{background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.status .big{font-size:1.35rem;font-weight:700}
+.status.bad .big{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.kpi .l{font-size:.75rem;color:var(--mute)}
+.kpi .v{font-size:1.2rem;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:.72rem;color:var(--mute)}
+#chart{width:100%;height:auto;display:block;touch-action:none}
+.tip{font-size:.85rem;color:var(--mute);min-height:1.4em}
+.legend{font-size:.8rem;color:var(--mute);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+td input{padding:4px 6px;text-align:right}
+.scroll{max-height:320px;overflow:auto}
+.note{font-size:.78rem;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--mute);padding:7px 14px;font:inherit;font-size:.86rem;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+details{margin-top:10px}summary{cursor:pointer;font-size:.86rem;color:var(--accent)}
+.hide{display:none}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Retirement Drawdown Planner</h1>
+  <p class="sub">An original planner for Singapore. Type into the yellow cells. It shows how long your money lasts, the bridge years before CPF LIFE, SRS tax, uneven spending, couples and a Die with Zero target. All results are in today's dollars.</p>
+  <div class="grid">
+  <div>
+    <div class="card" id="inputs">
+      <h2>Household</h2>
+      <div class="seg" id="modeSeg"><button data-m="0" class="on">Single</button><button data-m="1">Couple</button></div>
+      <div class="row">
+        <div><label for="ageNow">Your age now</label><input id="ageNow" type="number" value="52"></div>
+        <div><label for="ret">Stop work at age</label><input id="ret" type="number" value="55"></div>
+      </div>
+      <div class="coupleOnly hide">
+        <div class="row">
+          <div><label for="ageB">Partner's age now</label><input id="ageB" type="number" value="50"></div>
+          <div><label for="payB">Partner CPF LIFE, monthly</label><input id="payB" type="number" step="50" value="1200"></div>
+        </div>
+        <label for="startB">Partner's payout starts at (partner's age)</label>
+        <input id="startB" type="number" value="65">
+      </div>
+
+      <h2>Savings and SRS</h2>
+      <label for="sav">Cash and investments now (not SRS)</label>
+      <input id="sav" type="number" step="5000" value="900000">
+      <label for="mon">Monthly saving until you stop work</label>
+      <input id="mon" type="number" step="100" value="3000">
+      <label for="srs">SRS balance now (kept separate)</label>
+      <input id="srs" type="number" step="5000" value="150000">
+
+      <h2>CPF LIFE</h2>
+      <div class="row">
+        <div><label for="payA">Your payout, monthly</label><input id="payA" type="number" step="50" value="1500"></div>
+        <div><label for="startA">Starts at age</label><input id="startA" type="number" value="65"></div>
+      </div>
+      <label for="esc">Payout increase per year (%)</label>
+      <input id="esc" type="number" step="0.5" value="0">
+      <div class="hint">Use the figures from your own CPF estimate. Enter 0 for a level plan, or about 2 for an escalating plan.</div>
+
+      <h2>Spending</h2>
+      <label for="spend">Monthly spending, in today's dollars</label>
+      <input id="spend" type="number" step="100" value="4000">
+      <div class="row">
+        <div><label for="boost">Extra in the early years (%)</label><input id="boost" type="number" step="5" value="20"></div>
+        <div><label for="boostYrs">For how many years</label><input id="boostYrs" type="number" value="10"></div>
+      </div>
+      <details><summary>Change any single year</summary>
+        <label for="over">One line per year: age, then percent of base spending</label>
+        <textarea id="over" rows="4" placeholder="70 150&#10;80 60"></textarea>
+        <div class="hint">For example "70 150" means spending at your age 70 is 150% of the base amount. This replaces the early years setting for that age.</div>
+      </details>
+      <details class="coupleOnly hide"><summary>Survivor test</summary>
+        <label for="surv">If one partner passes away</label>
+        <select id="surv"><option value="none">No test</option><option value="A">You pass away</option><option value="B">Your partner passes away</option></select>
+        <div class="row">
+          <div><label for="survAge">At your age</label><input id="survAge" type="number" value="80"></div>
+          <div><label for="survPct">Household spending then (%)</label><input id="survPct" type="number" value="70"></div>
+        </div>
+        <div class="hint">That person's CPF LIFE payout stops. The other partner keeps their own. SRS is assumed to stay in the household.</div>
+      </details>
+
+      <h2>Assumptions</h2>
+      <div class="row">
+        <div><label for="r1">Savings return (%)</label><input id="r1" type="number" step="0.1" value="5"></div>
+        <div><label for="rs">SRS return (%)</label><input id="rs" type="number" step="0.1" value="4"></div>
+      </div>
+      <label for="inf">Inflation (%)</label>
+      <input id="inf" type="number" step="0.1" value="2.5">
+
+      <h2>SRS withdrawals and tax</h2>
+      <div class="row">
+        <div><label for="srsStart">First SRS withdrawal at age</label><input id="srsStart" type="number" value="63"></div>
+        <div><label for="srsYrs">Spread over (years)</label><input id="srsYrs" type="number" min="1" value="10"></div>
+      </div>
+      <div class="row">
+        <div><label for="share1">Taxable share, first 10 years (%)</label><input id="share1" type="number" value="50"></div>
+        <div><label for="share2">Taxable share, after that (%)</label><input id="share2" type="number" value="100"></div>
+      </div>
+      <label for="other">Other taxable income each year (today's dollars)</label>
+      <input id="other" type="number" step="1000" value="0">
+      <div class="hint">CPF LIFE payouts are not taxed. Check the shares and the brackets below against current IRAS rules.</div>
+      <details><summary>Income tax brackets (resident, editable)</summary>
+        <table id="brk"></table>
+        <div class="hint">Each row is the top of the band and the rate on that band. No rebates, reliefs or bracket indexing.</div>
+      </details>
+
+      <h2>Die with Zero</h2>
+      <div class="row">
+        <div><label for="dwzAge">Spend down by age</label><input id="dwzAge" type="number" value="90"></div>
+        <div><label for="dwzLeg">Amount to leave (today's dollars)</label><input id="dwzLeg" type="number" step="10000" value="0"></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div id="status" class="status"></div>
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card">
+      <h2>Your money by age</h2>
+      <div class="legend"><i style="background:var(--accent)"></i>Savings<i style="background:var(--accent2)"></i>SRS</div>
+      <svg id="chart" viewBox="0 0 640 290" role="img" aria-label="Savings and SRS balance by age"></svg>
+      <div class="tip" id="tip">Move across the chart to read a year.</div>
+    </div>
+
+    <div class="card">
+      <h2>How long different starting amounts last</h2>
+      <div class="scroll"><table id="scen"></table></div>
+      <div class="note" style="margin-top:6px">Each row replaces your savings at the moment you stop work, and keeps every other input.</div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h2>The bridge years</h2>
+        <div id="bridge"></div>
+      </div>
+      <div class="card">
+        <h2>Die with Zero</h2>
+        <div id="dwz"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>SRS tax and the withdrawal planner</h2>
+      <div id="srsSum" class="note" style="margin-bottom:8px"></div>
+      <div class="scroll"><table id="srsTbl"></table></div>
+    </div>
+
+    <div class="card">
+      <h2>Year by year</h2>
+      <div class="scroll"><table id="tbl"></table></div>
+    </div>
+    <p class="note">An illustration, not financial or tax advice. Returns are constant, fees are ignored, and withdrawals happen at the start of each year. Ages, rules and tax rates change, so confirm them with CPF Board and IRAS. This is an independent tool and is not the product described on moneywithwei.com.</p>
+  </div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const ids=['ageNow','ret','ageB','payB','startB','sav','mon','srs','payA','startA','esc','spend','boost','boostYrs','over','surv','survAge','survPct','r1','rs','inf','srsStart','srsYrs','share1','share2','other','dwzAge','dwzLeg'];
+const DEF_BR=[[20000,0],[30000,2],[40000,3.5],[80000,7],[120000,11.5],[160000,15],[200000,18],[240000,19],[280000,19.5],[320000,20],[500000,22],[1000000,23],[null,24]];
+let couple=0,BR=DEF_BR.map(r=>r.slice());
+try{const s=JSON.parse(localStorage.getItem('drawdown')||'{}');ids.forEach(k=>{if(s[k]!==undefined)$(k).value=s[k]});if(s.couple)couple=1;if(s.BR)BR=s.BR}catch(e){}
+const n=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0};
+const S='S$';
+const full=v=>(v<0?'−':'')+S+Math.round(Math.abs(v)).toLocaleString('en');
+const short=v=>{const a=Math.abs(v);return (v<0?'−':'')+S+(a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e4?Math.round(a/1e3)+'k':Math.round(a).toLocaleString('en'))};
+
+function buildBr(){
+  let h='<tr><th>Band top (S$)</th><th>Rate (%)</th></tr>';
+  BR.forEach((r,i)=>{h+='<tr><td>'+(r[0]===null?'Above':'<input data-i="'+i+'" data-k="0" type="number" value="'+r[0]+'">')+'</td><td><input data-i="'+i+'" data-k="1" type="number" step="0.5" value="'+r[1]+'"></td></tr>'});
+  $('brk').innerHTML=h;
+  $('brk').querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{BR[+el.dataset.i][+el.dataset.k]=parseFloat(el.value)||0;render()}));
+}
+function taxOf(inc){let t=0,lo=0;for(const [up,rate] of BR){const hi=up===null?Infinity:up;if(inc>lo)t+=(Math.min(inc,hi)-lo)*rate/100;lo=hi;if(inc<=hi)break}return t}
+
+function params(){
+  const ov={};($('over').value||'').split('\n').forEach(l=>{const m=l.match(/(\d+)\s*[:=,]?\s*(\d+(?:\.\d+)?)/);if(m)ov[+m[1]]=+m[2]/100});
+  return {ageNow:n('ageNow'),ret:n('ret'),ageB:n('ageB'),payB:n('payB')*12,startB:n('startB'),sav:n('sav'),mon:n('mon')*12,srs:n('srs'),payA:n('payA')*12,startA:n('startA'),esc:n('esc')/100,spend:n('spend')*12,boost:n('boost')/100,boostYrs:n('boostYrs'),ov,
+    surv:couple?$('surv').value:'none',survAge:n('survAge'),survPct:n('survPct')/100,r1:n('r1')/100,rs:n('rs')/100,inf:n('inf')/100,srsStart:n('srsStart'),srsYrs:Math.max(1,Math.round(n('srsYrs'))),share1:n('share1')/100,share2:n('share2')/100,other:n('other'),couple};
+}
+function sim(p,o){
+  o=o||{};const scale=o.scale===undefined?1:o.scale,clamp=o.clamp!==false;
+  let sav=p.sav,srs=p.srs;
+  for(let a=p.ageNow;a<p.ret;a++){sav=sav*(1+p.r1)+p.mon*(1+p.r1/2)}
+  srs=srs*Math.pow(1+p.rs,Math.max(0,p.ret-p.ageNow));
+  if(o.savAtRet!==undefined)sav=o.savAtRet;
+  const rows=[];let depleted=null,firstSrs=null,totalTax=0;
+  const gapB=p.ageB-p.ageNow;
+  for(let age=p.ret;age<=100;age++){
+    const d=Math.pow(1+p.inf,age-p.ageNow),ageB=age+gapB;
+    let m=p.ov[age]!==undefined?p.ov[age]:(age-p.ret<p.boostYrs?1+p.boost:1);
+    const dead=p.couple&&p.surv!=='none'&&age>=p.survAge;
+    const spending=p.spend*scale*d*m*(dead?p.survPct:1);
+    let inc=0;
+    if(!(dead&&p.surv==='A')&&age>=p.startA)inc+=p.payA*Math.pow(1+p.esc,age-p.startA);
+    if(p.couple&&!(dead&&p.surv==='B')&&ageB>=p.startB)inc+=p.payB*Math.pow(1+p.esc,ageB-p.startB);
+    let w=0,tax=0;
+    if(srs>1&&age>=p.srsStart){
+      if(firstSrs===null)firstSrs=age;
+      const el=age-firstSrs;
+      if(el<p.srsYrs){
+        w=srs/(p.srsYrs-el);
+        const share=el<10?p.share1:p.share2;
+        const oth=p.other*d;
+        tax=Math.max(0,taxOf(oth+w*share)-taxOf(oth));
+      }
+    }
+    totalTax+=tax;
+    const net=w-tax,need=spending-inc,draw=need-net;
+    let sb=sav-draw;
+    if(sb<0&&depleted===null)depleted=age;
+    const shortfall=sb<0?-sb:0;
+    sav=(clamp&&sb<0?0:sb)*(1+p.r1);
+    srs=(srs-w)*(1+p.rs);
+    rows.push({age,ageB,d,spending,inc,w,tax,draw,sav,srs,shortfall,hasInc:inc>0,start:sb});
+  }
+  return {rows,depleted,totalTax,firstSrs};
+}
+function dwz(p){
+  const t=Math.round(n('dwzAge')),leg=n('dwzLeg');
+  if(t<p.ret||t>100)return {err:'Choose an age between your retirement age and 100.'};
+  const legN=leg*Math.pow(1+p.inf,t-p.ageNow);
+  const f=sc=>{const r=sim(p,{scale:sc,clamp:false}).rows.find(x=>x.age===t);return (r.sav/(1+p.r1)+r.srs/(1+p.rs))-legN};
+  // wealth at end of year t before the final growth step is not needed; use end of year balance
+  const g=sc=>{const r=sim(p,{scale:sc,clamp:false}).rows.find(x=>x.age===t);return r.sav+r.srs-legN};
+  if(g(0)<0)return {err:'Even with no spending, your money would not reach that amount by age '+t+'.'};
+  let lo=0,hi=10;
+  for(let i=0;i<60;i++){const mid=(lo+hi)/2;if(g(mid)>=0)lo=mid;else hi=mid}
+  return {scale:lo,t,monthly:p.spend/12*lo,leg};
+}
+function status(txt,bad){$('status').className='status'+(bad?' bad':'');$('status').innerHTML=txt}
+
+function render(){
+  const p=params();
+  if(p.ret<=p.ageNow-0&&false){}
+  if(p.ret<p.ageNow||p.ret>=100){status('<div class="big">Check your ages</div>Stop work age must be at least your current age and below 100.',true);return}
+  const base=sim(p);const rows=base.rows;
+  const D=r=>1/r.d;
+  // status
+  const dep=base.depleted;
+  if(dep===null){status('<div class="big">Your money lasts past age 100</div>At this spending, your savings and SRS are not used up by 100. In today\'s dollars you would still hold '+full(rows[rows.length-1].sav*D(rows[rows.length-1])+rows[rows.length-1].srs*D(rows[rows.length-1]))+' at 100.',false)}
+  else{status('<div class="big">Your savings run out at age '+dep+'</div>From then on the plan is short by about '+full(rows.find(r=>r.age===dep+1)?rows.find(r=>r.age===dep+1).shortfall*D(rows.find(r=>r.age===dep+1)):rows.find(r=>r.age===dep).shortfall*D(rows.find(r=>r.age===dep)))+' a year in today\'s dollars. Try the Die with Zero figure, lower spending or a later retirement.',true)}
+  // bridge
+  const firstInc=rows.find(r=>r.hasInc);
+  const br=rows.filter(r=>!firstInc||r.age<firstInc.age);
+  const bridgeDraw=br.reduce((s,r)=>s+r.draw*D(r),0),bridgeSrs=br.reduce((s,r)=>s+(r.w-r.tax)*D(r),0),bridgeSpend=br.reduce((s,r)=>s+r.spending*D(r),0);
+  // dwz
+  const z=dwz(p);
+  // KPIs
+  const r0=rows[0];
+  $('kpis').innerHTML=[
+    ['Savings when you stop work',full(r0.start+r0.draw>=0?(rows[0].start+rows[0].draw)*D(r0):0),'Plus SRS '+full(p.srs*Math.pow(1+p.rs,Math.max(0,p.ret-p.ageNow))/Math.pow(1+p.inf,p.ret-p.ageNow))],
+    ['Bridge years',br.length?br.length+' years':'None',br.length?'Age '+p.ret+' to '+(firstInc?firstInc.age-1:100):'Income from the first year'],
+    ['Drawn from savings in the bridge',full(bridgeDraw),'About '+full(br.length?bridgeDraw/br.length:0)+' a year'],
+    ['SRS tax, lifetime',full(base.totalTax/(Math.pow(1+p.inf,(base.firstSrs||p.ret)-p.ageNow))),'Approx. today\'s dollars'],
+    ['Die with Zero spending',z.err?'n/a':full(z.monthly)+' a month','You plan '+full(p.spend/12)+' base']
+  ].map(k=>'<div class="kpi"><div class="l">'+k[0]+'</div><div class="v">'+k[1]+'</div><div class="n">'+k[2]+'</div></div>').join('');
+  // bridge card
+  $('bridge').innerHTML=br.length?
+   '<p>Between age <b>'+p.ret+'</b> and <b>'+(firstInc.age-1)+'</b> you have no CPF LIFE income. Spending over those years comes to <b>'+full(bridgeSpend)+'</b>.</p><p>SRS (after tax) covers <b>'+full(bridgeSrs)+'</b>. Your savings cover <b>'+full(bridgeDraw)+'</b>, about <b>'+full(bridgeDraw/br.length/12)+'</b> a month.</p><p class="note">Savings left on the day CPF LIFE starts: '+full(firstInc.start*D(firstInc))+'.</p>'
+   :'<p>CPF LIFE income starts in your first year of retirement, so there is no bridge to fund.</p>';
+  // dwz card
+  $('dwz').innerHTML=z.err?'<p>'+z.err+'</p>':
+   '<p>To end with <b>'+full(z.leg)+'</b> at age <b>'+z.t+'</b>, you can spend about <b>'+full(z.monthly)+'</b> a month in base spending, in today\'s dollars. Your early years and single year changes scale with it.</p><p class="note">That is '+(z.monthly>=p.spend/12?full(z.monthly-p.spend/12)+' more':full(p.spend/12-z.monthly)+' less')+' a month than you entered. Spending beyond age '+z.t+' is not covered.</p>';
+  drawChart(rows);
+  // scenarios
+  let sh='<tr><th>Savings at retirement</th><th>Money lasts until</th><th>Savings at age 80</th><th>Left at 100</th></tr>';
+  const mine=(p.sav*0+rows[0].start+rows[0].draw);
+  [['Your plan',null],['S$300k',300000],['S$500k',500000],['S$1 million',1000000]].forEach(([lab,v])=>{
+    const r=v===null?base:sim(p,{savAtRet:v});
+    const r80=r.rows.find(x=>x.age===80),r100=r.rows[r.rows.length-1];
+    sh+='<tr><td>'+lab+(v===null?' ('+short((rows[0].start+rows[0].draw)*D(rows[0]))+' in today\'s dollars)':'')+'</td><td>'+(r.depleted===null?'Beyond 100':'Age '+r.depleted)+'</td><td>'+full(r80?r80.sav*D(r80):0)+'</td><td>'+full((r100.sav+r100.srs)*D(r100))+'</td></tr>';
+  });
+  $('scen').innerHTML=sh;
+  // srs
+  const srsRows=rows.filter(r=>r.w>0);
+  const tot=srsRows.reduce((s,r)=>s+r.w*D(r),0),tt=srsRows.reduce((s,r)=>s+r.tax*D(r),0);
+  $('srsSum').innerHTML=srsRows.length?('Starting at age '+p.srsStart+', you withdraw '+full(tot)+' in total over '+srsRows.length+' years and pay about '+full(tt)+' in tax, an average of '+(tot?(tt/tot*100).toFixed(1):0)+'%. Compare spreading the same SRS over other periods:'):'No SRS withdrawals fall inside your plan. Check the SRS balance and the withdrawal age.';
+  let st='<tr><th>Spread over</th><th>Tax in total</th><th>Average tax rate</th><th>Yearly withdrawal</th></tr>';
+  if(srsRows.length){
+    const startR=rows.find(r=>r.age===(base.firstSrs));
+    [1,3,5,7,10,15].forEach(N=>{
+      let bal=startR.srs/1,first=startR.age,T=0,W=0,y1=0;
+      for(let k=0;k<N;k++){
+        const rr=rows.find(x=>x.age===first+k);const dd=rr?rr.d:startR.d*Math.pow(1+p.inf,k);
+        const w=bal/(N-k),share=k<10?p.share1:p.share2,oth=p.other*dd;
+        const tx=Math.max(0,taxOf(oth+w*share)-taxOf(oth));
+        T+=tx/dd;W+=w/dd;if(k===0)y1=w/dd;bal=(bal-w)*(1+p.rs);
+      }
+      st+='<tr><td>'+N+' year'+(N>1?'s':'')+(N===p.srsYrs?' (yours)':'')+'</td><td>'+full(T)+'</td><td>'+(W?(T/W*100).toFixed(1):0)+'%</td><td>'+full(y1)+'</td></tr>';
+    });
+  }
+  $('srsTbl').innerHTML=st;
+  // year table
+  let h='<tr><th>Age</th>'+(p.couple?'<th>Partner</th>':'')+'<th>Spending</th><th>CPF LIFE</th><th>SRS out</th><th>SRS tax</th><th>From savings</th><th>Savings end</th><th>SRS end</th></tr>';
+  rows.forEach(r=>{const d=D(r);h+='<tr><td>'+r.age+'</td>'+(p.couple?'<td>'+r.ageB+'</td>':'')+'<td>'+full(r.spending*d)+'</td><td>'+full(r.inc*d)+'</td><td>'+full(r.w*d)+'</td><td>'+full(r.tax*d)+'</td><td>'+full(r.draw*d)+'</td><td>'+full(r.sav*d)+'</td><td>'+full(r.srs*d)+'</td></tr>'});
+  $('tbl').innerHTML=h;
+  try{const s={couple,BR};ids.forEach(k=>s[k]=$(k).value);localStorage.setItem('drawdown',JSON.stringify(s))}catch(e){}
+}
+function drawChart(rows){
+  const W=640,H=290,L=58,R=12,T=14,B=28,svg=$('chart');
+  const sv=rows.map(r=>r.sav/r.d),sr=rows.map(r=>r.srs/r.d);
+  const max=Math.max(1,...sv.map((v,i)=>v+sr[i]))*1.08,a0=rows[0].age,a1=rows[rows.length-1].age;
+  const x=a=>L+(a-a0)/(a1-a0||1)*(W-L-R),y=v=>T+(1-v/max)*(H-T-B);
+  let s='';
+  for(let i=0;i<=4;i++){const v=max*i/4,yy=y(v);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+short(v)+'</text>'}
+  const step=Math.max(1,Math.round((a1-a0)/8));
+  for(let a=a0;a<=a1;a+=step)s+='<text x="'+x(a)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--mute)">'+a+'</text>';
+  const tp=rows.map((r,i)=>x(r.age).toFixed(1)+','+y(sv[i]+sr[i]).toFixed(1));
+  const sp=rows.map((r,i)=>x(r.age).toFixed(1)+','+y(sv[i]).toFixed(1));
+  s+='<polygon points="'+x(a0)+','+y(0)+' '+sp.join(' ')+' '+x(a1)+','+y(0)+'" fill="var(--accent)" opacity=".18"/>';
+  s+='<polygon points="'+tp.join(' ')+' '+sp.slice().reverse().join(' ')+'" fill="var(--accent2)" opacity=".28"/>';
+  s+='<polyline points="'+sp.join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="2.4"/>';
+  s+='<polyline points="'+tp.join(' ')+'" fill="none" stroke="var(--accent2)" stroke-width="1.6"/>';
+  const fi=rows.find(r=>r.hasInc);
+  if(fi&&fi.age>a0)s+='<line x1="'+x(fi.age)+'" x2="'+x(fi.age)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="'+(x(fi.age)+4)+'" y="'+(T+11)+'" font-size="11" fill="var(--mute)">CPF LIFE starts</text>';
+  s+='<g id="cur" style="display:none"><line id="cl" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--mute)"/></g>';
+  svg.innerHTML=s;
+  const mv=e=>{const rc=svg.getBoundingClientRect(),px=(e.clientX-rc.left)/rc.width*W;const a=Math.min(a1,Math.max(a0,Math.round(a0+(px-L)/(W-L-R)*(a1-a0))));const i=a-a0;$('cur').style.display='';$('cl').setAttribute('x1',x(a));$('cl').setAttribute('x2',x(a));$('tip').textContent='Age '+a+': savings '+full(sv[i])+', SRS '+full(sr[i])+', total '+full(sv[i]+sr[i])};
+  svg.onpointermove=mv;svg.onpointerdown=mv;
+}
+function setMode(){document.querySelectorAll('.coupleOnly').forEach(e=>e.classList.toggle('hide',!couple));document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',+b.dataset.m===couple))}
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{couple=+b.dataset.m;setMode();render()});
+ids.forEach(k=>$(k).addEventListener('input',render));
+buildBr();setMode();render();
+</script>
+</body>
+</html>
